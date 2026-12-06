@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Dashboard from './components/Dashboard';
 import { parseTrips, calculateStats } from './utils/parser';
+import { UN_COUNTRIES } from './utils/continents';
 
 const STORAGE_KEY = 'tripit_viewer_data';
 const TRAVELERS_KEY = 'tripit_selected_travelers';
@@ -172,7 +173,7 @@ function App() {
         }
       });
       calculatedStats.uniqueCountries = Array.from(calculatedStats.countriesVisited).sort();
-      calculatedStats.countriesCount = calculatedStats.uniqueCountries.length;
+      calculatedStats.countriesCount = calculatedStats.uniqueCountries.filter(code => UN_COUNTRIES.has(code)).length;
 
       // Attach raw data for export
       calculatedStats._rawData = rawData;

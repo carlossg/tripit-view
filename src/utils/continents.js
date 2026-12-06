@@ -13,3 +13,20 @@ export const ISO_TO_CONTINENT = {
 };
 
 export const CONTINENTS = ["Africa", "Antarctica", "Asia", "Europe", "North America", "Oceania", "South America"];
+
+// ISO 3166-1 alpha-2 codes in ISO_TO_CONTINENT that are territories, dependencies,
+// uninhabited areas, or non-UN states (excluding the 193 UN Member States and
+// 2 UN Observer States: PS and VA).
+export const NON_UN_TERRITORIES = new Set([
+    "AI", "AQ", "AS", "AW", "AX", "BL", "BM", "BQ", "BV", "CC", "CK", "CW", "CX",
+    "EH", "FK", "FO", "GF", "GG", "GI", "GL", "GP", "GS", "GU", "HK", "HM", "IM",
+    "IO", "JE", "KY", "MF", "MO", "MP", "MQ", "MS", "NC", "NF", "NU", "PF", "PM",
+    "PN", "PR", "RE", "SH", "SJ", "SX", "TC", "TF", "TK", "TW", "UM", "VG", "VI",
+    "WF", "YT"
+]);
+
+export const UN_COUNTRIES = new Set(
+    Object.keys(ISO_TO_CONTINENT).filter(code => !NON_UN_TERRITORIES.has(code))
+);
+
+export const UN_COUNTRY_COUNT = UN_COUNTRIES.size;

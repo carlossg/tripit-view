@@ -1,5 +1,6 @@
 import React from 'react';
 import { Plane, Map, Calendar, Briefcase } from 'lucide-react';
+import { UN_COUNTRY_COUNT } from '../utils/continents';
 
 const StatCard = ({ icon: Icon, title, value, subtext }) => (
     <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -33,8 +34,8 @@ const StatsSummary = ({ stats }) => {
             <StatCard
                 icon={Map}
                 title="Countries"
-                value={stats.countriesCount}
-                subtext="Unique countries visited"
+                value={`${stats.countriesCount}/${UN_COUNTRY_COUNT}`}
+                subtext="UN countries visited"
             />
             <StatCard
                 icon={Calendar}

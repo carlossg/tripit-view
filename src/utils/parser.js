@@ -1,4 +1,5 @@
 import { differenceInDays, parseISO, getYear, isValid, isBefore, isAfter, isWithinInterval, eachDayOfInterval, format } from 'date-fns';
+import { UN_COUNTRIES } from './continents';
 
 /**
  * Fixes mojibake (encoding issues) in strings or objects recursively.
@@ -451,10 +452,12 @@ export const calculateStats = (trips, iataToCountry = {}) => {
         stats.years[year].months[monthNum].days = monthlyTravelDays[monthKey].size;
     });
 
+    const uniqueCountries = Array.from(stats.countriesVisited);
+
     return {
         ...stats,
-        countriesCount: stats.countriesVisited.size,
-        uniqueCountries: Array.from(stats.countriesVisited),
+        countriesCount: uniqueCountries.filter(code => UN_COUNTRIES.has(code)).length,
+        uniqueCountries,
         allTravelers: Array.from(stats.allTravelers).sort(),
         topAirlines: Object.entries(stats.airlines)
             .sort(([, a], [, b]) => b - a)

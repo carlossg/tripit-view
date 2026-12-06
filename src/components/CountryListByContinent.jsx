@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { X, Search } from 'lucide-react';
-import { ISO_TO_CONTINENT, CONTINENTS } from '../utils/continents';
+import { ISO_TO_CONTINENT, CONTINENTS, UN_COUNTRIES } from '../utils/continents';
 
 const CountryListByContinent = ({ stats, automatedStats, manualVisitedCountries, onToggleCountry, onClose }) => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -11,6 +11,7 @@ const CountryListByContinent = ({ stats, automatedStats, manualVisitedCountries,
         const countries = [];
 
         for (const [iso, continent] of Object.entries(ISO_TO_CONTINENT)) {
+            if (!UN_COUNTRIES.has(iso)) continue;
             try {
                 const name = displayNames.of(iso);
                 if (name && name !== iso) { // Filter out invalid codes
