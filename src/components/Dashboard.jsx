@@ -148,14 +148,22 @@ const Dashboard = ({ stats, automatedStats, trips, allTravelers, selectedTravele
                                 zIndex: 1000, width: '250px', padding: '1rem',
                                 boxShadow: 'var(--shadow-lg)'
                             }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                                     <span style={{ fontWeight: '600', fontSize: '0.8rem' }}>Filter by Traveler</span>
-                                    <button
-                                        onClick={() => onTravelersChange(null)}
-                                        style={{ fontSize: '0.75rem', color: 'var(--color-primary)', background: 'none', border: 'none', cursor: 'pointer' }}
-                                    >
-                                        Select All
-                                    </button>
+                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                        <button
+                                            onClick={() => onTravelersChange(null)}
+                                            style={{ fontSize: '0.75rem', color: 'var(--color-primary)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                                        >
+                                            Select All
+                                        </button>
+                                        <button
+                                            onClick={() => onTravelersChange([])}
+                                            style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                                        >
+                                            Deselect All
+                                        </button>
+                                    </div>
                                 </div>
                                 <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
                                     {allTravelers.map(t => (

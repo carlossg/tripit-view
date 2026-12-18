@@ -165,12 +165,25 @@ export const parseTrips = (jsonData) => {
 
         // Extract Traveler Names
         const travelersSet = new Set();
+        const NOISE_TRAVELERS = new Set([
+            '(s)', 'add', 'business', 'centros', 'check', 'check-in', 'earn',
+            'economy', 'email', 'hand', 'iberia', 'if', 'my', 'precio',
+            'software', 'sr', 'sra', 'travel', 'traveller', 'weight'
+        ]);
         const normalizeName = (t) => {
             if (!t || !t.first_name) return null;
-            const first = t.first_name.trim();
-            if (!first) return null;
-            return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+            const raw = t.first_name.trim().toLowerCase();
+            if (!raw || NOISE_TRAVELERS.has(raw)) return null;
+            if (raw.length <= 1 || !/^[a-z\u00C0-\u024F]/.test(raw)) return null;
+
+            return raw.charAt(0).toUpperCase() + raw.slice(1);
         };
+
+        const rawTripTravelers = data.Traveler ? (Array.isArray(data.Traveler) ? data.Traveler : [data.Traveler]) : [];
+        rawTripTravelers.forEach(t => {
+            const name = normalizeName(t);
+            if (name) travelersSet.add(name);
+        });
 
         objects.forEach(obj => {
             const rawTravelers = obj.Traveler ? (Array.isArray(obj.Traveler) ? obj.Traveler : [obj.Traveler]) : [];
@@ -216,6 +229,7 @@ export const parseTrips = (jsonData) => {
                     details = { ...obj };
                 } else {
                     segments.forEach(seg => {
+                        if (seg.is_hidden === 'true' || seg.is_hidden === true) return;
                         const flightData = {
                             type: 'flight',
                             name: `Flight to ${seg.end_city_name || seg.end_airport_code || 'Unknown'}`,
@@ -335,15 +349,42 @@ export const calculateStats = (trips, iataToCountry = {}) => {
     const allTravelDays = new Set();
     const yearlyTravelDays = {}; // year -> Set
     const monthlyTravelDays = {}; // year-month -> Set
+    const yearlyCountries = {}; // year -> Set
+    const monthlyCountries = {}; // year-month -> Set
+
+    const addYearCountry = (year, code) => {
+        if (!year || year === 'Unknown' || !code || code.length !== 2) return;
+        const upper = code.toUpperCase();
+        if (!UN_COUNTRIES.has(upper)) return;
+        if (!yearlyCountries[year]) yearlyCountries[year] = new Set();
+        yearlyCountries[year].add(upper);
+    };
+
+    const addMonthCountry = (dateVal, code) => {
+        if (!dateVal || !isValid(dateVal) || !code || code.length !== 2) return;
+        const upper = code.toUpperCase();
+        if (!UN_COUNTRIES.has(upper)) return;
+        const monthKey = format(dateVal, 'yyyy-MM');
+        if (!monthlyCountries[monthKey]) monthlyCountries[monthKey] = new Set();
+        monthlyCountries[monthKey].add(upper);
+    };
 
     trips.forEach(trip => {
         if (trip.travelers) {
             trip.travelers.forEach(t => stats.allTravelers.add(t));
         }
 
+        const startYear = trip.year || 'Unknown';
+        const start = trip.startDate ? parseISO(trip.startDate) : null;
+        const end = trip.endDate ? parseISO(trip.endDate) : null;
+
         // Add country from trip summary
         if (trip.country) {
-            if (trip.country.length === 2) stats.countriesVisited.add(trip.country.toUpperCase());
+            if (trip.country.length === 2) {
+                stats.countriesVisited.add(trip.country.toUpperCase());
+                addYearCountry(startYear, trip.country);
+                addMonthCountry(start, trip.country);
+            }
         }
 
         // Add countries from hotel/lodging addresses in timeline
@@ -352,12 +393,13 @@ export const calculateStats = (trips, iataToCountry = {}) => {
                 const country = resolveCountryCode(item.details?.Address?.country || item.address?.country);
                 if (country) {
                     stats.countriesVisited.add(country);
+                    const lDate = item.start?.date ? parseISO(item.start.date) : null;
+                    const lYear = lDate && isValid(lDate) ? getYear(lDate) : startYear;
+                    addYearCountry(lYear, country);
+                    addMonthCountry(lDate, country);
                 }
             }
         });
-
-        const start = trip.startDate ? parseISO(trip.startDate) : null;
-        const end = trip.endDate ? parseISO(trip.endDate) : null;
 
         if (start && end && isValid(start) && isValid(end)) {
             try {
@@ -381,9 +423,8 @@ export const calculateStats = (trips, iataToCountry = {}) => {
         }
 
         // Initialize structures
-        const startYear = trip.year || 'Unknown';
         if (startYear !== 'Unknown' && !stats.years[startYear]) {
-            stats.years[startYear] = { trips: 0, days: 0, flights: 0, distance: 0, months: {} };
+            stats.years[startYear] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0, months: {} };
         }
 
         if (startYear !== 'Unknown') stats.years[startYear].trips += 1;
@@ -392,30 +433,42 @@ export const calculateStats = (trips, iataToCountry = {}) => {
         trip.flights.forEach(flight => {
             stats.totalFlights += 1;
 
-            // Add countries from airports
-            const originCountry = iataToCountry[flight.origin];
-            const destCountry = iataToCountry[flight.destination];
-            if (originCountry) stats.countriesVisited.add(originCountry.toUpperCase());
-            if (destCountry) stats.countriesVisited.add(destCountry.toUpperCase());
-
             const fYear = flight.start?.date ? getYear(parseISO(flight.start.date)) : startYear;
             const fDate = flight.start?.date ? parseISO(flight.start.date) : null;
             const fMonth = fDate && isValid(fDate) ? fDate.getMonth() + 1 : 'Unknown';
 
+            // Add countries from airports
+            const originCountry = iataToCountry[flight.origin];
+            const destCountry = iataToCountry[flight.destination];
+            if (originCountry) {
+                stats.countriesVisited.add(originCountry.toUpperCase());
+                addYearCountry(fYear, originCountry);
+                addMonthCountry(fDate, originCountry);
+            }
+            if (destCountry) {
+                stats.countriesVisited.add(destCountry.toUpperCase());
+                addYearCountry(fYear, destCountry);
+                addMonthCountry(fDate, destCountry);
+            }
+
             if (!stats.years[fYear]) {
-                stats.years[fYear] = { trips: 0, days: 0, flights: 0, distance: 0, months: {} };
+                stats.years[fYear] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0, months: {} };
             }
             stats.years[fYear].flights += 1;
 
             if (fMonth !== 'Unknown') {
                 if (!stats.years[fYear].months[fMonth]) {
-                    stats.years[fYear].months[fMonth] = { trips: 0, days: 0, flights: 0, distance: 0 };
+                    stats.years[fYear].months[fMonth] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0 };
                 }
                 stats.years[fYear].months[fMonth].flights += 1;
             }
 
-            const dist = parseFloat((flight.distance || '0').replace(/,/g, '').split(' ')[0]);
+            const rawDist = String(flight.distance || '0').replace(/,/g, '').trim();
+            let dist = parseFloat(rawDist.split(/\s+/)[0]);
             if (!isNaN(dist)) {
+                if (rawDist.toLowerCase().includes('km')) {
+                    dist *= 0.621371;
+                }
                 stats.totalDistanceMi += dist;
                 stats.years[fYear].distance += dist;
                 if (fMonth !== 'Unknown') stats.years[fYear].months[fMonth].distance += dist;
@@ -438,18 +491,33 @@ export const calculateStats = (trips, iataToCountry = {}) => {
     stats.totalDays = allTravelDays.size;
 
     Object.keys(yearlyTravelDays).forEach(year => {
-        if (!stats.years[year]) stats.years[year] = { trips: 0, days: 0, flights: 0, distance: 0, months: {} };
+        if (!stats.years[year]) stats.years[year] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0, months: {} };
         stats.years[year].days = yearlyTravelDays[year].size;
+    });
+
+    Object.keys(yearlyCountries).forEach(year => {
+        if (!stats.years[year]) stats.years[year] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0, months: {} };
+        stats.years[year].countries = yearlyCountries[year].size;
     });
 
     Object.keys(monthlyTravelDays).forEach(monthKey => {
         const [year, month] = monthKey.split('-');
         const monthNum = parseInt(month, 10);
-        if (!stats.years[year]) stats.years[year] = { trips: 0, days: 0, flights: 0, distance: 0, months: {} };
+        if (!stats.years[year]) stats.years[year] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0, months: {} };
         if (!stats.years[year].months[monthNum]) {
-            stats.years[year].months[monthNum] = { trips: 0, days: 0, flights: 0, distance: 0 };
+            stats.years[year].months[monthNum] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0 };
         }
         stats.years[year].months[monthNum].days = monthlyTravelDays[monthKey].size;
+    });
+
+    Object.keys(monthlyCountries).forEach(monthKey => {
+        const [year, month] = monthKey.split('-');
+        const monthNum = parseInt(month, 10);
+        if (!stats.years[year]) stats.years[year] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0, months: {} };
+        if (!stats.years[year].months[monthNum]) {
+            stats.years[year].months[monthNum] = { trips: 0, days: 0, flights: 0, countries: 0, distance: 0 };
+        }
+        stats.years[year].months[monthNum].countries = monthlyCountries[monthKey].size;
     });
 
     const uniqueCountries = Array.from(stats.countriesVisited);

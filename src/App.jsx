@@ -5,6 +5,7 @@ import { UN_COUNTRIES } from './utils/continents';
 
 const STORAGE_KEY = 'tripit_viewer_data';
 const TRAVELERS_KEY = 'tripit_selected_travelers';
+const NO_TRAVELER_LABEL = 'No Traveler';
 
 const MANUAL_COUNTRIES_KEY = 'tripit_manual_countries';
 
@@ -101,8 +102,12 @@ function App() {
 
   // Sync selectedTravelers to localStorage
   useEffect(() => {
-    if (selectedTravelers && !isSample) {
-      localStorage.setItem(TRAVELERS_KEY, JSON.stringify(selectedTravelers));
+    if (!isSample) {
+      if (selectedTravelers === null) {
+        localStorage.removeItem(TRAVELERS_KEY);
+      } else {
+        localStorage.setItem(TRAVELERS_KEY, JSON.stringify(selectedTravelers));
+      }
     }
   }, [selectedTravelers, isSample]);
 
@@ -148,12 +153,25 @@ function App() {
 
     // Get all unique travelers
     const travelersSet = new Set();
-    parsedTrips.forEach(t => t.travelers?.forEach(tr => travelersSet.add(tr)));
+    let hasUnassignedTrips = false;
+    parsedTrips.forEach(t => {
+      if (!t.travelers || t.travelers.length === 0) {
+        hasUnassignedTrips = true;
+      } else {
+        t.travelers.forEach(tr => travelersSet.add(tr));
+      }
+    });
     const travelersArray = Array.from(travelersSet).sort();
+    if (hasUnassignedTrips) travelersArray.push(NO_TRAVELER_LABEL);
 
-    // Filter trips
-    const filtered = selectedTravelers && selectedTravelers.length > 0
-      ? parsedTrips.filter(t => t.travelers?.some(tr => selectedTravelers.includes(tr)))
+    // Filter trips (null = all travelers; [] = none selected)
+    const filtered = selectedTravelers !== null
+      ? parsedTrips.filter(t => {
+          if (!t.travelers || t.travelers.length === 0) {
+            return selectedTravelers.includes(NO_TRAVELER_LABEL);
+          }
+          return t.travelers.some(tr => selectedTravelers.includes(tr));
+        })
       : parsedTrips;
 
     const calculatedStats = calculateStats(filtered, iataToCountry);

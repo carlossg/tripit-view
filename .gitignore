@@ -24,6 +24,9 @@ dist-ssr
 *.sw?
 
 .env
+.browser_profile/
+.session.json
+*.bak
 *.json
 !package.json
 !package-lock.json
