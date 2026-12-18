@@ -270,9 +270,10 @@ const FlightMap = ({ trips }) => {
         };
     };
 
-    // CartoDB Dark Matter theme for a premium look
-    const tileLayerUrl = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-    const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+    // Esri Dark Gray Canvas (keyless, free)
+    const tileLayerUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+    const labelsLayerUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+    const attribution = 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ';
 
     return (
         <div className="card" style={{ height: '650px', padding: 0, overflow: 'hidden', marginBottom: '2rem', border: 'none' }}>
@@ -280,6 +281,7 @@ const FlightMap = ({ trips }) => {
                 center={[20, 0]}
                 zoom={2}
                 minZoom={2}
+                maxZoom={16}
                 worldCopyJump={true}
                 style={{ height: '100%', width: '100%' }}
                 scrollWheelZoom={true}
@@ -287,6 +289,11 @@ const FlightMap = ({ trips }) => {
                 <TileLayer
                     url={tileLayerUrl}
                     attribution={attribution}
+                    maxZoom={16}
+                />
+                <TileLayer
+                    url={labelsLayerUrl}
+                    maxZoom={16}
                 />
 
                 {flightPaths.map(path => {

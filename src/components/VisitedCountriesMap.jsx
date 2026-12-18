@@ -133,13 +133,15 @@ const VisitedCountriesMap = ({ stats, automatedStats, manualVisitedCountries = {
                 center={[20, 0]}
                 zoom={2}
                 minZoom={2}
+                maxZoom={16}
                 worldCopyJump={true}
                 style={{ height: '100%', width: '100%', background: '#1a1d23' }}
                 scrollWheelZoom={true}
             >
                 <TileLayer
-                    url="https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png"
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+                    url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+                    attribution="Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ"
+                    maxZoom={16}
                 />
                 <GeoJSON
                     data={geoJsonData}
