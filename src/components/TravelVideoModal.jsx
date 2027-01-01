@@ -25,6 +25,16 @@ function isoToFlag(iso) {
   return String.fromCodePoint(0x1f1e6 + code.charCodeAt(0) - 65, 0x1f1e6 + code.charCodeAt(1) - 65);
 }
 
+const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
+function isoToCountryName(iso) {
+  if (!iso || iso.length !== 2) return '';
+  try {
+    return REGION_NAMES.of(iso.toUpperCase()) || iso.toUpperCase();
+  } catch {
+    return iso.toUpperCase();
+  }
+}
+
 const ASPECT_PRESETS = {
   '9:16': { w: 720, h: 1280, label: '9:16' },
   '1:1':  { w: 900, h: 900,  label: '1:1' },
@@ -143,7 +153,7 @@ const TravelVideoModal = ({ rawData, airportCoords, iataToCountry, overrides, on
 
   const schedule = useMemo(() => {
     const curved = buildSmoothCurves(activeLegs);
-    const introEnd = 0.08;
+    const introEnd = Math.min(0.08, 2 / Math.max(1, durationSec));
     const routeEnd = 0.84;
     const span = routeEnd - introEnd;
     const weights = curved.map(({ leg }) => {
@@ -187,7 +197,7 @@ const TravelVideoModal = ({ rawData, airportCoords, iataToCountry, overrides, on
       cursor += dur;
       return entry;
     });
-  }, [activeLegs]);
+  }, [activeLegs, durationSec]);
 
   const summary = useMemo(() => {
     const cities = new Set();
@@ -231,7 +241,7 @@ const TravelVideoModal = ({ rawData, airportCoords, iataToCountry, overrides, on
     ctx.fillStyle = '#1f1f1f';
     ctx.fillRect(0, 0, W, H);
 
-    const introEnd = 0.08;
+    const introEnd = Math.min(0.08, 2 / Math.max(1, durationSec));
     const routeEnd = 0.84;
 
     let camLat = 28, camLon = 0, radius = baseRad;
@@ -494,37 +504,22 @@ const TravelVideoModal = ({ rawData, airportCoords, iataToCountry, overrides, on
       ctx.globalAlpha = 1;
     } else if (!showAll && activeIdx >= 0) {
       const item = schedule[activeIdx];
-      const st = MODE_STYLE[item.leg.mode] || MODE_STYLE.plane;
-      ctx.fillStyle = 'rgba(8,16,34,0.82)';
-      ctx.strokeStyle = 'rgba(148,195,255,0.22)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(28, 28, W - 56, 74, 18); ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = '800 14px -apple-system, sans-serif';
-      ctx.fillText(`${selectedYear} • ${item.leg.date || item.leg.dateLabel}`, 48, 52);
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '800 22px -apple-system, sans-serif';
-      ctx.fillText(item.leg.tripLabel, 48, 78);
-
-      // Bottom bar
-      const by = H - 102;
-      ctx.fillStyle = 'rgba(8,16,34,0.86)';
-      ctx.beginPath(); ctx.roundRect(28, by, W - 56, 74, 18); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = st.color;
-      ctx.beginPath(); ctx.roundRect(42, by + 18, 76, 38, 10); ctx.fill();
-      ctx.fillStyle = '#03101d';
-      ctx.textAlign = 'center';
-      ctx.font = '900 13px -apple-system, sans-serif';
-      ctx.fillText(st.label, 80, by + 37);
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '700 18px -apple-system, sans-serif';
-      ctx.fillText(`${item.leg.from.name} → ${item.leg.to.name}`, 132, by + 37);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = '800 18px -apple-system, sans-serif';
-      ctx.fillText(`${Math.round(km).toLocaleString('en-US')} km`, W - 46, by + 37);
+      const iso = item.leg.to.country || item.leg.from.country;
+      const countryName = isoToCountryName(iso) || item.leg.to.name || '';
+      const flag = isoToFlag(iso);
+      const label = flag ? `${flag} ${countryName}` : countryName;
+      if (label) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${Math.round(32 * scale)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label, cx, H - 65);
+        ctx.restore();
+      }
     } else {
       ctx.fillStyle = '#38bdf8';
       ctx.font = `800 ${Math.round(18 * scale)}px -apple-system, sans-serif`;
@@ -536,7 +531,7 @@ const TravelVideoModal = ({ rawData, airportCoords, iataToCountry, overrides, on
       ctx.font = `700 ${Math.round(18 * scale)}px -apple-system, sans-serif`;
       ctx.fillText(`${summary.earth}× around the Earth • ${summary.trips} Trips • ${summary.countries} Countries • ${summary.legs} Legs`, cx, 128);
     }
-  }, [worldData, schedule, selectedYear, summary]);
+  }, [worldData, schedule, selectedYear, summary, durationSec]);
 
   // Animation loop
   useEffect(() => {
