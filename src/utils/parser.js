@@ -174,6 +174,17 @@ export const parseTrips = (jsonData) => {
             if (!t || !t.first_name) return null;
             const raw = t.first_name.trim().toLowerCase();
             if (!raw || NOISE_TRAVELERS.has(raw)) return null;
+
+            // Canonicalize known Carlos / Ana variants from TripIt email parsing
+            if (
+                raw === 'c' || raw === 'ca' || raw === 'sanchez' || raw === 'gonzalez' ||
+                raw.startsWith('carlos') || raw.includes('carlos sanchez')
+            ) {
+                return 'Carlos';
+            }
+            if (raw === 'a' || raw === 'eiriz' || raw === 'rey' || raw.startsWith('ana ')) {
+                return 'Ana';
+            }
             if (raw.length <= 1 || !/^[a-z\u00C0-\u024F]/.test(raw)) return null;
 
             return raw.charAt(0).toUpperCase() + raw.slice(1);
@@ -199,6 +210,7 @@ export const parseTrips = (jsonData) => {
         // Parse all objects into a unified timeline
         const timeline = [];
         const flights = []; // Keep for stats
+        const seenFlightKeys = new Map(); // Deduplicate identical flight segments within a trip
 
         objects.forEach(obj => {
             let type = 'other';
@@ -217,8 +229,9 @@ export const parseTrips = (jsonData) => {
             });
             const objTravelers = Array.from(objTravelersSet).sort();
 
-            // Detect Type
-            if (obj.Segment && Object.keys(obj.Segment).length > 0) {
+            // Detect Type (only Flight objects with Segments count as flights; Rail objects also have Segment!)
+            const isRailObj = obj.display_name && (obj.display_name.toLowerCase().includes('train') || obj.display_name.toLowerCase().includes('rail'));
+            if (obj.Segment && Object.keys(obj.Segment).length > 0 && !isRailObj) {
                 type = 'flight';
                 const rawSegments = Array.isArray(obj.Segment) ? obj.Segment : [obj.Segment];
                 const segments = rawSegments.filter(s => s && Object.keys(s).length > 0);
@@ -230,6 +243,21 @@ export const parseTrips = (jsonData) => {
                 } else {
                     segments.forEach(seg => {
                         if (seg.is_hidden === 'true' || seg.is_hidden === true) return;
+                        const segDate = seg.StartDateTime?.date || '';
+                        const orig = (seg.start_airport_code || '').trim().toUpperCase();
+                        const dest = (seg.end_airport_code || '').trim().toUpperCase();
+                        const fCode = `${seg.marketing_airline_code || ''}${seg.marketing_flight_number || ''}`.trim().toUpperCase();
+                        const dedupKey = (segDate && orig && dest && fCode)
+                            ? `${segDate}|${orig}|${dest}|${fCode}`
+                            : null;
+
+                        if (dedupKey && seenFlightKeys.has(dedupKey)) {
+                            const existing = seenFlightKeys.get(dedupKey);
+                            const mergedTravelers = new Set([...(existing.travelers || []), ...objTravelers]);
+                            existing.travelers = Array.from(mergedTravelers).sort();
+                            return;
+                        }
+
                         const flightData = {
                             type: 'flight',
                             name: `Flight to ${seg.end_city_name || seg.end_airport_code || 'Unknown'}`,
@@ -245,6 +273,7 @@ export const parseTrips = (jsonData) => {
                             airlineCode: seg.marketing_airline_code,
                             travelers: objTravelers
                         };
+                        if (dedupKey) seenFlightKeys.set(dedupKey, flightData);
                         timeline.push(flightData);
                         flights.push(flightData);
                     });

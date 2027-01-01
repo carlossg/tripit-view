@@ -8,6 +8,7 @@ import AirlineStatsChart from './AirlineStatsChart';
 import FlightMap from './FlightMap';
 import VisitedCountriesMap from './VisitedCountriesMap';
 import CountryListByContinent from './CountryListByContinent';
+import TravelVideoModal from './TravelVideoModal';
 
 const SampleDataNotice = () => (
     <div className="card" style={{
@@ -38,13 +39,29 @@ const SampleDataNotice = () => (
     </div>
 );
 
-const Dashboard = ({ stats, automatedStats, trips, allTravelers, selectedTravelers, manualVisitedCountries, isSample, onTravelersChange, onToggleCountry, onDataLoaded }) => {
+const Dashboard = ({
+    stats,
+    automatedStats,
+    trips,
+    allTravelers,
+    selectedTravelers,
+    manualVisitedCountries,
+    travelOverrides,
+    airportCoords,
+    iataToCountry,
+    isSample,
+    onTravelersChange,
+    onToggleCountry,
+    onUpdateTravelOverrides,
+    onDataLoaded
+}) => {
     const [selectedTrip, setSelectedTrip] = useState(null);
     const [showAirlineStats, setShowAirlineStats] = useState(false);
     const [showMap, setShowMap] = useState(true);
     const [mapMode, setMapMode] = useState('countries'); // 'flights' or 'countries' - default to countries
     const [showTravelerFilter, setShowTravelerFilter] = useState(false);
     const [showCountryList, setShowCountryList] = useState(false);
+    const [showVideoStudio, setShowVideoStudio] = useState(false);
 
     const handleFileInput = (e) => {
         const file = e.target.files[0];
@@ -91,10 +108,11 @@ const Dashboard = ({ stats, automatedStats, trips, allTravelers, selectedTravele
     const handleExportJSON = (rawData) => {
         const exportData = {
             _tripitViewerExport: true,
-            version: '1.0',
+            version: '1.1',
             exportDate: new Date().toISOString(),
             rawData,
-            manualVisitedCountries
+            manualVisitedCountries,
+            travelOverrides
         };
 
         const jsonContent = JSON.stringify(exportData, null, 2);
@@ -184,6 +202,9 @@ const Dashboard = ({ stats, automatedStats, trips, allTravelers, selectedTravele
                     <button className="btn-primary" style={{ backgroundColor: 'var(--color-bg-card)', color: 'var(--color-text-main)', border: '1px solid #e2e8f0' }} onClick={() => setShowMap(!showMap)}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>🗺️ {showMap ? 'Hide Map' : 'Show Map'}</span>
                     </button>
+                    <button className="btn-primary" style={{ backgroundColor: 'var(--color-bg-card)', color: 'var(--color-text-main)', border: '1px solid #e2e8f0' }} onClick={() => setShowVideoStudio(true)}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>🎬 Year in Review</span>
+                    </button>
                     <button className="btn-primary" style={{ backgroundColor: 'var(--color-bg-card)', color: 'var(--color-text-main)', border: '1px solid #e2e8f0' }} onClick={() => setShowCountryList(true)}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>🌍 Manage Countries</span>
                     </button>
@@ -265,6 +286,17 @@ const Dashboard = ({ stats, automatedStats, trips, allTravelers, selectedTravele
                     manualVisitedCountries={manualVisitedCountries}
                     onToggleCountry={onToggleCountry}
                     onClose={() => setShowCountryList(false)}
+                />
+            )}
+
+            {showVideoStudio && (
+                <TravelVideoModal
+                    rawData={stats?._rawData}
+                    airportCoords={airportCoords}
+                    iataToCountry={iataToCountry}
+                    overrides={travelOverrides}
+                    onUpdateOverrides={onUpdateTravelOverrides}
+                    onClose={() => setShowVideoStudio(false)}
                 />
             )}
         </div>

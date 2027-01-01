@@ -12,7 +12,7 @@
  *   --full        Scrape all trips (upcoming + past) and backfill missing details
  *   --new-only    Only scrape newer trips until hitting already-synced trips
  *   --since DATE  Only process trips with start_date >= DATE (YYYY-MM-DD)
- *   --file PATH   Target JSON file (default: tripit.json)
+ *   --file PATH   Target JSON file (default: tripit/carlossanchez.json)
  *   --dry-run     Print changes without writing to the JSON file
  *   --discover    Force Playwright session & API endpoint discovery
  *   --help        Show this help message
@@ -30,7 +30,7 @@ try {
 } catch {
   // .env is optional if already logged in via .browser_profile or env vars are set
 }
-const DEFAULT_DATA_FILE = path.join(__dirname, 'tripit.json');
+const DEFAULT_DATA_FILE = path.join(__dirname, 'carlossanchez.json');
 const SESSION_FILE = path.join(__dirname, '.session.json');
 const BROWSER_PROFILE_DIR = path.join(__dirname, '.browser_profile');
 
@@ -66,7 +66,7 @@ Options:
   --full        Scrape all trips (upcoming + past) and backfill missing details
   --new-only    Only scrape newer trips until hitting already-synced trips
   --since DATE  Only process trips with start_date >= DATE (YYYY-MM-DD)
-  --file PATH   Target JSON file (default: tripit.json)
+  --file PATH   Target JSON file (default: tripit/carlossanchez.json)
   --dry-run     Show what would change without modifying the file
   --discover    Force Playwright login & API endpoint discovery
   -h, --help    Show this help message
@@ -307,7 +307,7 @@ async function fetchTripDetails(tripUuid, session) {
 }
 
 /**
- * Normalizes TripIt API/web JSON into the { TripData, Objects } shape expected by TripIt Viewer.
+ * Normalizes TripIt API/web JSON into the { TripData, Objects } shape expected by carlossanchez.json.
  */
 function normalizeTripListResponse(data) {
   if (Array.isArray(data)) return data;

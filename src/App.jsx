@@ -2,12 +2,14 @@ import React, { useState, useMemo, useEffect } from 'react';
 import Dashboard from './components/Dashboard';
 import { parseTrips, calculateStats } from './utils/parser';
 import { UN_COUNTRIES } from './utils/continents';
+import { DEFAULT_TRAVEL_OVERRIDES, normalizeOverrides } from './utils/routeEngine';
 
 const STORAGE_KEY = 'tripit_viewer_data';
 const TRAVELERS_KEY = 'tripit_selected_travelers';
 const NO_TRAVELER_LABEL = 'No Traveler';
 
 const MANUAL_COUNTRIES_KEY = 'tripit_manual_countries';
+const TRAVEL_OVERRIDES_KEY = 'tripit_travel_overrides';
 
 function App() {
   const [rawData, setRawData] = useState(() => {
@@ -22,6 +24,7 @@ function App() {
   });
 
   const [iataToCountry, setIataToCountry] = useState({});
+  const [airportCoords, setAirportCoords] = useState({});
   const [isSample, setIsSample] = useState(false);
   const [loading, setLoading] = useState(!rawData);
   const [selectedTravelers, setSelectedTravelers] = useState(() => {
@@ -62,6 +65,15 @@ function App() {
     }
   });
 
+  const [travelOverrides, setTravelOverrides] = useState(() => {
+    try {
+      const saved = localStorage.getItem(TRAVEL_OVERRIDES_KEY);
+      return saved ? normalizeOverrides(JSON.parse(saved)) : normalizeOverrides(DEFAULT_TRAVEL_OVERRIDES);
+    } catch (e) {
+      return normalizeOverrides(DEFAULT_TRAVEL_OVERRIDES);
+    }
+  });
+
   // Load sample data if no user data exists
   useEffect(() => {
     const baseUrl = import.meta.env.BASE_URL || '/';
@@ -71,6 +83,12 @@ function App() {
       .then(r => r.json())
       .then(data => setIataToCountry(data))
       .catch(err => console.error('Failed to load iata mapping:', err));
+
+    // Load airport coordinates for local Year-in-Review video studio
+    fetch(`${baseUrl}airports_coords.json`)
+      .then(r => r.json())
+      .then(data => setAirportCoords(data))
+      .catch(err => console.error('Failed to load airport coords:', err));
 
     if (!rawData) {
       fetch(`${baseUrl}sample-data.json`)
@@ -116,6 +134,11 @@ function App() {
     localStorage.setItem(MANUAL_COUNTRIES_KEY, JSON.stringify(manualVisitedCountries));
   }, [manualVisitedCountries]);
 
+  // Sync travelOverrides to localStorage
+  useEffect(() => {
+    localStorage.setItem(TRAVEL_OVERRIDES_KEY, JSON.stringify(travelOverrides));
+  }, [travelOverrides]);
+
   const toggleCountryVisited = (isoCode) => {
     setManualVisitedCountries(prev => {
       const isCurrentlyVisited = stats.countriesVisited.has(isoCode);
@@ -137,6 +160,7 @@ function App() {
     if (data._tripitViewerExport && data.rawData) {
       setRawData(data.rawData);
       setManualVisitedCountries(data.manualVisitedCountries || {});
+      setTravelOverrides(normalizeOverrides(data.travelOverrides));
       setIsSample(false);
     } else {
       // Regular TripIt JSON export
@@ -226,9 +250,13 @@ function App() {
       allTravelers={allTravelers}
       selectedTravelers={selectedTravelers}
       manualVisitedCountries={manualVisitedCountries}
+      travelOverrides={travelOverrides}
+      airportCoords={airportCoords}
+      iataToCountry={iataToCountry}
       isSample={isSample}
       onTravelersChange={setSelectedTravelers}
       onToggleCountry={toggleCountryVisited}
+      onUpdateTravelOverrides={setTravelOverrides}
       onDataLoaded={onDataLoaded}
     />
   );
