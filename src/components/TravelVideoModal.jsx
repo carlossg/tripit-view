@@ -74,7 +74,7 @@ const TravelVideoModal = ({ rawData, airportCoords, iataToCountry, overrides, on
   const normOverrides = useMemo(() => normalizeOverrides(overrides), [overrides]);
   const [worldData, setWorldData] = useState(null);
   const [aspect, setAspect] = useState('9:16');
-  const [durationSec, setDurationSec] = useState(25);
+  const [durationSec, setDurationSec] = useState(50);
   const [playing, setPlaying] = useState(true);
   const [progress, setProgress] = useState(0); // 0..1
   const [activeTab, setActiveTab] = useState('issues');
